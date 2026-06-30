@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b201e373aac6484b9f0f30878b7648e, type: 3}
+  m_Name: Sprite Database
+  m_EditorClassIdentifier: Assembly-CSharp::SpriteDatabase
+  rockSprite: {fileID: -4335254208849933295, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  dongkySprite: {fileID: 5776825847591869183, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  dogSprite: {fileID: 6630709739520880633, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  catSprite: {fileID: -3821703755471008758, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  roosterSprite: {fileID: 4147982080183450313, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  thiefSprite: {fileID: -6921065678360900359, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  bearSprite: {fileID: 4296587816297447546, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  wolfSprite: {fileID: 3866236870959878491, guid: 516a98b8ea11e894a83e0fb90706d7ab, type: 3}
+  foodSprite: {fileID: 21300000, guid: af16022b78e1bbc4392b78fc96a99c7a, type: 3}
+  instrumentSprite: {fileID: 21300000, guid: 6b60dced14ea4c64596324252e7c2132, type: 3}
