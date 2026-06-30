@@ -16,6 +16,7 @@ public class BoardView : MonoBehaviour
     [SerializeField] Vector2 boardSize;
     [SerializeField] float moveDuration = 0.15f;   // 타일 이동 시간(초)
     [SerializeField] AnimationCurve moveEase = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f); // 이동 곡선(그래프로 조절)
+    [SerializeField] CombatUI combatUI;            // 전투 연출 UI(선택)
 
     // 실제 셀 간격 = 프리팹 스케일 × cellSize. 그리드 변환의 단일 기준.
     private float _tileSize;
@@ -41,7 +42,7 @@ public class BoardView : MonoBehaviour
         foreach (var view in levelRoot.GetComponentsInChildren<TileView>())
         {
             var (r, c) = LocalToCell(view.transform.localPosition);
-            model.grid[r, c] = view.ToModel();
+            model.grid[r, c] = view.CreateTileToModel();
         }
         levelRoot.gameObject.SetActive(false); // 디자인 원본은 숨김(렌더는 tileRoot 담당)
     }
@@ -56,38 +57,64 @@ public class BoardView : MonoBehaviour
             StartCoroutine(PlayTurn(result));
     }
 
-    // 한 턴 연출 시퀀스: Present 타일을 목적지로 일제 이동 → 커밋.
+    // 한 턴 연출 시퀀스: 일제 이동 → 전투 UI → 패자 퇴장 → 커밋.
     IEnumerator PlayTurn(MoveResult result)
     {
         _animating = true;
 
         int rows = (int)boardSize.y, cols = (int)boardSize.x;
         var next = new TileView[rows, cols];
-        var toDestroy = new List<TileView>();
+        var absorbed = new List<TileView>();              // 조용히 사라지는(흡수) 뷰
+        var viewOf = new Dictionary<Tile, TileView>();    // 이번 턴 이동 타일 → 뷰
         var running = new List<Coroutine>();
+
+        // 전투 패배로 제거되는 타일 집합 (조용한 흡수와 구분)
+        var removedSet = new HashSet<Tile>();
+        foreach (var rm in result.removed) removedSet.Add(rm.tile);
 
         // 1) moves 대로 Present 타일을 목적지로 일제 이동
         foreach (var m in result.moves)
         {
             var view = _present[m.from.r, m.from.c];
             if (view == null) continue;
+            viewOf[m.tile] = view;
             running.Add(StartCoroutine(view.MoveTo(CellToLocal(m.to.r, m.to.c), moveDuration, moveEase)));
-            if (m.merged) toDestroy.Add(view);      // 흡수된 타일: 이동 후 제거
-            else next[m.to.r, m.to.c] = view;       // 생존 타일: Next 배열에 배치
+
+            if (!m.merged)
+                next[m.to.r, m.to.c] = view;             // 생존: Next 배열에 배치
+            else if (!removedSet.Contains(m.tile))
+                absorbed.Add(view);                      // 흡수: 이동 후 조용히 제거
+            // 전투 패배(merged && removed)는 전투 연출에서 퇴장 처리
         }
 
         // 2) 모든 이동 완료 대기
         foreach (var co in running) yield return co;
 
-        // 3) 흡수된 뷰 제거 + 생존 뷰 내용 갱신
-        foreach (var v in toDestroy) Destroy(v.gameObject);
+        // 3) 흡수 뷰 제거
+        foreach (var v in absorbed) Destroy(v.gameObject);
+
+        // 4) 전투: UI 활성화 → 결과 표시 → UI 비활성화 → 패자 퇴장
+        foreach (var cb in result.combats)
+        {
+            if (combatUI != null)
+                yield return combatUI.CombatUIPlay(cb.ally, cb.enemy, cb.allyWon);
+
+            var loser = cb.allyWon ? cb.enemy : cb.ally;
+            if (removedSet.Contains(loser) && viewOf.TryGetValue(loser, out var loserView))
+            {
+                yield return loserView.PlayDefeat();
+                Destroy(loserView.gameObject);
+            }
+        }
+
+        // 5) 생존 뷰 내용 갱신
         for (int r = 0; r < rows; r++)
             for (int c = 0; c < cols; c++)
                 if (next[r, c] != null) next[r, c].SpriteBind(model.grid[r, c], data);
 
-        // TODO: result.spawned(스폰 셀 필요) / result.removed(전투 퇴출 연출) 처리
+        // TODO: result.spawned(스폰 셀 필요) 처리
 
-        // 4) Next를 Present로 커밋
+        // 6) Next를 Present로 커밋
         _present = next;
         _animating = false;
     }

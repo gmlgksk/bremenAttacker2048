@@ -26,7 +26,6 @@ public class BoardModel
         var result = new MoveResult();
         ResetCollisions();
 
-        var placements = new List<(int from, int to)>();
         foreach (var coords in Lines(dir))
         {
             int len = coords.Length;           // 줄 길이는 방향이 정함(가로=col, 세로=row)
@@ -34,15 +33,14 @@ public class BoardModel
             for (int i = 0; i < len; i++)
                 line[i] = grid[coords[i].r, coords[i].c];
 
-            placements.Clear();
-            var slid = SlideMerge(line, out bool lineChanged, placements);
-            if (lineChanged) result.changed = true;
+            var ls = SlideMerge(line);         // 한 줄의 모든 산출
+            if (ls.changed) result.changed = true;
 
             for (int i = 0; i < len; i++)
-                grid[coords[i].r, coords[i].c] = slid[i];
+                grid[coords[i].r, coords[i].c] = ls.tiles[i];
 
-            // 줄 단위 placement(라인 인덱스) → 셀 좌표 TileMove
-            foreach (var (from, to) in placements)
+            // 라인 인덱스 → 셀 좌표로 변환해 MoveResult에 적재
+            foreach (var (from, to) in ls.moves)
             {
                 var tile = line[from];
                 result.moves.Add(new TileMove
@@ -50,9 +48,17 @@ public class BoardModel
                     tile = tile,
                     from = coords[from],
                     to = coords[to],
-                    merged = !ReferenceEquals(slid[to], tile)  // 도착지 생존자가 내가 아니면 흡수됨
+                    merged = !ReferenceEquals(ls.tiles[to], tile)  // 도착지 생존자가 내가 아니면 흡수/제거됨
                 });
             }
+            foreach (var (tile, at) in ls.removed)
+                result.removed.Add(new TileRemoved { tile = tile, at = coords[at] });
+            foreach (var cb in ls.combats)
+                result.combats.Add(new CombatEvent
+                {
+                    ally = cb.ally, enemy = cb.enemy,
+                    at = coords[cb.at], allyWon = cb.allyWon
+                });
         }
 
         if (result.changed && autoSpawn)
@@ -69,13 +75,13 @@ public class BoardModel
                 if (grid[r, c] != null) grid[r, c].isCollision = false;
     }
 
-    // 한 줄을 벽(인덱스 0) 쪽으로 압축.
-    // line[i] 경우의 수: 1)벽 2)아이템 흡수 3)같은 진영 4)다른 진영
-    // placements: 놓는 순간의 (출발 인덱스 → 도착 인덱스). 단일 패스로 이동 정보 수집.
-    public Tile[] SlideMerge(Tile[] line, out bool changed, List<(int from, int to)> placements)
+    // 한 줄을 벽(인덱스 0) 쪽으로 압축. 모든 산출(이동/제거/전투)을 LineSlide로 반환.
+    // line[i] 경우의 수: 1)벽 2)아이템 흡수 3)같은 진영 4)다른 진영(전투)
+    public LineSlide SlideMerge(Tile[] line)
     {
         int len = line.Length;     // 보드 차원이 아니라 입력 줄 길이를 기준
-        var res = new Tile[len];
+        var ls = new LineSlide { tiles = new Tile[len] };
+        var res = ls.tiles;
         int pos = 0; // 다음 적재 위치
 
         for (int i = 0; i < len; i++)
@@ -89,7 +95,7 @@ public class BoardModel
             if (cur.isWall)
             {
                 res[i] = cur;
-                placements.Add((i, i));
+                ls.moves.Add((i, i));
                 pos = i + 1;
                 continue;
             }
@@ -98,7 +104,7 @@ public class BoardModel
             if (res[pos] == null)
             {
                 res[pos] = cur;
-                placements.Add((i, pos));
+                ls.moves.Add((i, pos));
                 continue;
             }
 
@@ -118,31 +124,61 @@ public class BoardModel
                     // dst(동물 또는 아이템)가 살아남고 cur의 스택을 흡수(무게순 정렬)
                     dst.Absorb(cur);
                 }
-                placements.Add((i, pos));
+                ls.moves.Add((i, pos));
                 continue;
             }
 
-            // 4) 둘 다 동물. 같은 진영 → 합체(아이템도 함께), 다른 진영 → 막힘
+            // 4) 둘 다 동물. 같은 진영 → 합체, 다른 진영 → 전투
             if (dst.factionType == cur.factionType)
             {
                 dst.Absorb(cur);   // 합체 + 무게 내림차순 정렬
-                placements.Add((i, pos));
+                ls.moves.Add((i, pos));
             }
             else
             {
-                dst.isCollision = true;        // 막은 쪽
-                res[++pos] = cur;              // 밀고 온 쪽을 다음 칸에
-                res[pos].isCollision = true;
-                placements.Add((i, pos));
+                // 다른 진영: 전투 판정
+                Tile ally  = dst.factionType == FactionType.Ally ? dst : cur;
+                Tile enemy = dst.factionType == FactionType.Ally ? cur : dst;
+                var outcome = CombatResolver.Resolve(ally, enemy);
+
+                ls.combats.Add(new CombatLine
+                {
+                    ally = ally, enemy = enemy, at = pos,
+                    allyWon = ReferenceEquals(outcome.winner, ally)
+                });
+
+                if (outcome.loserRemoved)
+                {
+                    // 패자 제거, 승자가 충돌 칸(pos) 차지
+                    if (ReferenceEquals(outcome.winner, cur))
+                    {
+                        ls.removed.Add((dst, pos));   // 제자리 dst 패배·퇴장
+                        res[pos] = cur;               // 들어온 cur가 칸 차지
+                    }
+                    else
+                    {
+                        ls.removed.Add((cur, pos));   // 들어온 cur 패배·퇴장
+                    }
+                    ls.moves.Add((i, pos));           // cur는 충돌 지점까지 이동
+                    // pos 유지: 다음 타일은 새 점유자와 다시 판정
+                }
+                else
+                {
+                    // 스택전 막힘: 둘 다 생존, 다음 칸으로 분리
+                    dst.isCollision = true;
+                    res[++pos] = cur;
+                    res[pos].isCollision = true;
+                    ls.moves.Add((i, pos));
+                }
             }
         }
 
         // 위치 변화 감지 (전투 충돌은 isCollision으로 별도 추적)
-        changed = false;
+        ls.changed = false;
         for (int i = 0; i < len; i++)
-            if (!ReferenceEquals(line[i], res[i])) { changed = true; break; }
+            if (!ReferenceEquals(line[i], res[i])) { ls.changed = true; break; }
 
-        return res;
+        return ls;
     }
 
     // 방향 → 벽(인덱스 0) 쪽으로 가는 셀 좌표. (추출·되쓰기 일원화)

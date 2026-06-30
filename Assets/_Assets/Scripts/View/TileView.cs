@@ -16,11 +16,12 @@ public class TileView : MonoBehaviour
     [SerializeField] float stackYOffset = 0.25f;   // 위로 쌓이는 한 칸 높이
     [SerializeField] float stackRiseDuration = 0.12f; // 올라오는 연출 시간
     [SerializeField] AnimationCurve stackRiseEase = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f); // 상승 곡선(그래프로 조절)
+    [SerializeField] float defeatDuration = 0.2f;  // 퇴장(패배) 연출 시간
 
     // 추가 동물(animalStack[1..]) 스프라이트. 아래→위 = 무거움→가벼움 순.
     readonly List<SpriteRenderer> _stack = new List<SpriteRenderer>();
 
-    public Tile ToModel() => content != null ? content.CreateTile() : null;
+    public Tile CreateTileToModel() => content != null ? content.CreateTile() : null;
 
     public void SpriteBind(Tile tile, SpriteDatabase data)
     {
@@ -156,17 +157,23 @@ public class TileView : MonoBehaviour
             yield break;
         }
 
-        bool done = false;
         transform.DOKill();   // 이전 이동 트윈이 남아있으면 정리
-        transform.DOLocalMove(target, duration)
-                 .SetEase(ease)
-                 .OnComplete(() => done = true);
-        yield return new WaitUntil(() => done);
+        yield return transform.DOLocalMove(target, duration)
+                               .SetEase(ease)
+                               .WaitForCompletion();
     }
 
     public void PlaySettle()    { /* TODO: 이동 완료 공통 연출 */ }
-    public void PlayDefeat()    { /* TODO: 퇴출 연출(끝나면 호출측이 Destroy) */ }
     public void PlayCollision() { /* TODO: 충돌 연출 */ }
+
+    // 패배 퇴장 연출. 끝나면 호출측이 Destroy.
+    public IEnumerator PlayDefeat()
+    {
+        transform.DOKill();
+        yield return transform.DOScale(Vector3.zero, defeatDuration)
+                               .SetEase(Ease.InBack)
+                               .WaitForCompletion();
+    }
 
     
 }

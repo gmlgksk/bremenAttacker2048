@@ -4,6 +4,7 @@
 public class Item
 {
     public ItemType type;
+    public string name;
     // 음식종류
     public int weightBonus;
     // 악기종류
