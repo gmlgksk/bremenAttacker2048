@@ -12,3 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e6c4fc2dd9e57ff4daf658a806b60c16, type: 3}
   m_Name: WallTile
   m_EditorClassIdentifier: Assembly-CSharp::WallTileSO
+  durability: 4

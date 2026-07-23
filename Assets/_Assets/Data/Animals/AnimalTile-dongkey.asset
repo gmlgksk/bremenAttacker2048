@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: AnimalTile-dongkey
   m_EditorClassIdentifier: Assembly-CSharp::AnimalTileSO
   animalType: 0
-  weight: 12
+  weight: 8
   faction: 0

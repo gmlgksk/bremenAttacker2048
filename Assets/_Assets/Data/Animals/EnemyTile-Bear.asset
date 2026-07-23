@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: EnemyTile-Bear
   m_EditorClassIdentifier: Assembly-CSharp::AnimalTileSO
   animalType: 6
-  weight: 20
+  weight: 16
   faction: 1

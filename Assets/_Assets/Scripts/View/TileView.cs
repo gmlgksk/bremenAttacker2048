@@ -10,33 +10,39 @@ using DG.Tweening;
 
 public class TileView : MonoBehaviour
 {
-    [SerializeField] TextMeshPro label;     // 무게 표시(선택), 월드 스페이스라 UGUI가 아닌 TextMeshPro 사용
-    [SerializeField] SpriteRenderer body;   // 맨 아래(가장 무거운) 동물 / 벽 / 아이템
-    [SerializeField] TileSO content;   // Animal/Item/Wall SO 중 하나 (다형 참조)
+    [SerializeField] public TextMeshPro label;     // 무게 표시(선택), 월드 스페이스라 UGUI가 아닌 TextMeshPro 사용
+    [SerializeField] public SpriteRenderer body;   // 맨 아래(가장 무거운) 동물 / 벽 / 아이템
+    [SerializeField] public TileSO content;   // Animal/Item/Wall SO 중 하나 (다형 참조)
     [SerializeField] float stackYOffset = 0.25f;   // 위로 쌓이는 한 칸 높이
     [SerializeField] float stackRiseDuration = 0.12f; // 올라오는 연출 시간
     [SerializeField] AnimationCurve stackRiseEase = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f); // 상승 곡선(그래프로 조절)
     [SerializeField] float defeatDuration = 0.2f;  // 퇴장(패배) 연출 시간
-
+    [SerializeField] public Tile tile;
     // 추가 동물(animalStack[1..]) 스프라이트. 아래→위 = 무거움→가벼움 순.
     readonly List<SpriteRenderer> _stack = new List<SpriteRenderer>();
 
     public Tile CreateTileToModel() => content != null ? content.CreateTile() : null;
 
-    public void SpriteBind(Tile tile, SpriteDatabase data)
+    // designOverride: 레벨 디자인 시 해당 인스턴스에 지정한 스프라이트(벽 전용).
+    // 지정돼 있으면 SpriteDatabase보다 우선한다 — 씬에서 고른 모양을 그대로 반영하기 위함.
+    public void SpriteBind(Tile tile, SpriteDatabase data, Sprite designOverride = null)
     {
         if (tile == null) return;
-
-        // 무게 숫자는 동물 타일에만. 아이템 타일/벽엔 표시 안 함.
+        this.tile = tile;
+        // 동물 타일: 기세. 파괴 가능 벽: 내구도. 그 외(아이템/파괴불가 벽)엔 표시 안 함.
         if (label != null)
-            label.text = tile.HasAnimal ? tile.Weight.ToString() : "";
+        {
+            if (tile.HasAnimal) label.text = tile.Confidence.ToString();
+            else if (tile.IsBreakableWall) label.text = tile.originWeight.ToString();
+            else label.text = "";
+        }
 
         if (body == null) return;
 
-        // 벽
+        // 벽: 디자인 시 지정한 스프라이트 우선, 없으면 DB 기본값.
         if (tile.isWall)
         {
-            body.sprite = data.rockSprite;
+            body.sprite = designOverride != null ? designOverride : data.rockSprite;
             ClearStack();
             return;
         }
@@ -82,7 +88,7 @@ public class TileView : MonoBehaviour
     {
         switch (type)
         {
-            case ItemType.food:       return data.foodSprite;
+            case ItemType.food:       return data.cuachangSprite;
             case ItemType.Instrument: return data.instrumentSprite;
             default:                  return null;
         }
@@ -161,6 +167,8 @@ public class TileView : MonoBehaviour
         yield return transform.DOLocalMove(target, duration)
                                .SetEase(ease)
                                .WaitForCompletion();
+        
+        yield return null;
     }
 
     public void PlaySettle()    { /* TODO: 이동 완료 공통 연출 */ }

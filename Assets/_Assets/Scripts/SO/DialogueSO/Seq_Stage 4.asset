@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b8e6fd5e960034249a259ee53093b0b2, type: 3}
+  m_Name: Seq_Stage 4
+  m_EditorClassIdentifier: Assembly-CSharp::DialogueSequenceSO
+  dialogueLines:
+  - speaker: 3
+    dialogueText: "\uAF2C\uB07C\uC624\uC624\uC624~! "
+  - speaker: 0
+    dialogueText: "\uB2ED\uC774\uB2E4"
+  - speaker: 3
+    dialogueText: "\uB0B4 \uCE58\uD0A8\uC9D1~~ \uB0B4 \uCE58\uD0A8\uC9C0\uC774\uC785!!"
+  - speaker: 1
+    dialogueText: "\uC9D1?!"
+  - speaker: 3
+    dialogueText: "\uB9DD\uD560 \uB3D9\uBB3C\uBCF4\uD638\uB2E8\uCCB4 \uB140\uC11D\uB4E4!
+      \uCE58\uD0A8\uC9D1 \uC0AC\uC7A5\uC778 \uB098\uB97C \uBC1C\uACAC\uD558\uACE4
+      \uC774 \uB3D9\uBB3C\uAC19\uC9C0\uB3C4 \uC54A\uC740 \uB140\uC11D\uC774\uB77C\uBA70
+      \uB0B4\uCAD2\uC558\uC9C0"
+  - speaker: 3
+    dialogueText: "\uAF2C\uB07C\uC624\uC624\uC624\uC624\uC626!!!!"
+  - speaker: 3
+    dialogueText: "\uC0C8 \uC0AC\uC5C5 \uC544\uC774\uD15C\uC744 \uCC3E\uC744 \uB54C
+      \uAE4C\uC9C0 \uC9C0\uB0BC \uC9D1\uC774 \uD544\uC694\uD574!"

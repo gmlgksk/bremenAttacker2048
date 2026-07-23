@@ -9,7 +9,8 @@ public enum AnimalType
     Rooster,
     Wolf,
     Thief,
-    Bear
+    Bear,
+    None
 }
 public enum ItemType { 
     food, 

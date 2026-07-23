@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: AnimalTile-rooster
   m_EditorClassIdentifier: Assembly-CSharp::AnimalTileSO
   animalType: 3
-  weight: 2
+  weight: 1
   faction: 0

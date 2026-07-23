@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: EnemyTile-Thief
   m_EditorClassIdentifier: Assembly-CSharp::AnimalTileSO
   animalType: 5
-  weight: 10
+  weight: 20
   faction: 1

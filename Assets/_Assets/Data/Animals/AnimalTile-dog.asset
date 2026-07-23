@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: AnimalTile-dog
   m_EditorClassIdentifier: Assembly-CSharp::AnimalTileSO
   animalType: 1
-  weight: 8
+  weight: 4
   faction: 0
